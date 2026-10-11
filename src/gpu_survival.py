@@ -2,8 +2,8 @@
 
 Two payoffs that justify the GPU on this small dataset:
   1. A 4th survival model (GPU-trained XGBoost-AFT) for the concordance comparison.
-  2. EXACT SHAP pairwise interaction values, computed on-device via XGBoost's CUDA
-     predictor -- no `shap`/`numba` (which clash with our numpy). This is an
+  2. EXACT SHAP pairwise interaction values from XGBoost's own predictor (on the GPU
+     when there is one), so `shap`/`numba` aren't dependencies. This is an
      independent second opinion on the interaction-discovery result from
      ml_survival.py (Friedman's H-statistic): does SHAP also rank the thesis's
      hand-picked interactions near zero?
@@ -66,7 +66,7 @@ def main() -> None:
     print(f"    out-of-sample concordance C = {c:.3f}")
     print("    (compare: Cox 0.686, RSF 0.692, GBM 0.697 from ml_survival.py)\n")
 
-    # ---- exact SHAP pairwise interactions on GPU ----
+    # ---- exact SHAP pairwise interactions (on the GPU when there is one) ----
     inter = booster.predict(dte, pred_interactions=True)   # (n, F+1, F+1) incl. bias
     F = len(FEATURES)
     strength = np.abs(inter[:, :F, :F]).mean(axis=0)       # mean |interaction| per pair

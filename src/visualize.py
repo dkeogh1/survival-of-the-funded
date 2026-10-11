@@ -233,7 +233,7 @@ def main() -> None:
         "padding:0 1rem;color:#222}h1{margin-bottom:.2rem}p.sub{color:#666;margin-top:0}"
         "div.fig{margin:2.5rem 0;border-top:1px solid #eee;padding-top:1rem}</style></head><body>"
         "<h1>Survival of the Funded — interactive figures</h1>"
-        "<p class='sub'>Reproduction &amp; extensions of Keogh (JEMI 2021) on the Kauffman Firm Survey.</p>"
+        "<p class='sub'>Reproduction &amp; extensions of Keogh &amp; Johnson (JEMI 2021) on the Kauffman Firm Survey.</p>"
         + "".join(f"<div class='fig'>{d}</div>" for d in divs)
         + "</body></html>")
     (FIG / "index.html").write_text(index)

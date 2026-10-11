@@ -1,10 +1,11 @@
 # Reproduction vs. Thesis: Results Comparison
 
 Rebuild of *"Survival of the Funded: Econometric Analysis of Startup Longevity and
-Success"* (Keogh, JEMI 2021) from the **KFS public-use file**. The thesis used a panel
-assembled in SAS/Stata (and likely the confidential NORC enclave extract for some
-continuous variables); this rebuild uses the freely available public-use microdata, so
-some divergence is expected. See `VARIABLE_MAPPING.md` for construction details.
+Success"* (Keogh & Johnson, JEMI 2021) from the **KFS public-use file**. The thesis
+built its panel by hand in SAS/Stata from the same file: its recovered data file has the
+same MD5 as the public download (see `EXPERIMENTS_FINANCING.md`). That code is lost, so
+this rebuild re-derives every variable from the codebook, and some divergence is expected.
+See `VARIABLE_MAPPING.md` for construction details.
 
 ## Sample & summary statistics — close match
 
@@ -21,7 +22,7 @@ some divergence is expected. See `VARIABLE_MAPPING.md` for construction details.
 
 First-year failure ("a little more than one-quarter") is sensitive to how baseline→
 follow-up-1 attrition is coded; our `paper` definition yields ~11%, the largest single
-discrepancy (see Caveats).
+discrepancy (see the survival construction in `VARIABLE_MAPPING.md`).
 
 ## Cox survival model (Table II) — hazard ratios
 

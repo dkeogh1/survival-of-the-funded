@@ -118,9 +118,13 @@ uv run python src/visualize.py          # ~3 s, after both pipelines -> output/f
     not from the M&A treatment the docs credit.
   - The `paper` interior-gap test in `build_dataset.py` can never fire (it
     looks for an alive wave after the last alive wave), so no firm is
-    dropped for a response gap, though the README and docstring say they are.
+    dropped for a response gap, though the docstring says they are.
   - `team_any_nonwhite` is constant in the ML sample: absent owners' NaN race
     flags fill as "not white" (`build_extended.py`).
+  - Status `460` (all 25 wave-7 cases carry `a10` = 4) and `450`, which
+    Kauffman counts as out of business, are coded as non-response: 26 firms
+    fail at their last alive wave under `paper` and are censored under
+    `competing_risks` and in `extended.parquet`.
 - Construction rules go in `docs/VARIABLE_MAPPING.md`, financing-gap
   evidence in `docs/EXPERIMENTS_FINANCING.md`, extension design and caveats in
   `docs/EXTENSIONS.md`. A change that moves a reproduced result updates its
@@ -131,10 +135,8 @@ uv run python src/visualize.py          # ~3 s, after both pipelines -> output/f
 - Seeds are fixed (`random_state=0`; MICE draw `m` uses `random_state=m`),
   and reruns on dkbl1 reproduce the docs with two exceptions.
   `interaction_Hstat.csv` can swap `feat_a` and `feat_b` within a pair
-  (frozensets follow string hashing). `docs/EXTENSIONS.md` 4c is from a GPU
-  run: dkbl1's CPU gives C = 0.694 against 0.697, and SHAP ranks 6/93/138
-  against 9/65/96 for netfwex_2/ednet/indnet, with the same 3-of-5 top
-  overlap.
+  (frozensets follow string hashing). `docs/EXTENSIONS.md` 4c quotes a GPU
+  run, then the CPU numbers dkbl1 gets (C = 0.694 against 0.697).
 - SHAP interactions come from XGBoost's `pred_interactions`, so `shap` and
   `numba` aren't dependencies. `scikit-survival` is pinned at 0.24.1, which
   holds scikit-learn below 1.7: bump them together.
@@ -149,11 +151,9 @@ uv run python src/visualize.py          # ~3 s, after both pipelines -> output/f
 ## Docs
 
 - [README.md](README.md): the public write-up, data download, quick start,
-  layout. Its data and "What reproduces" sections still float the NORC
-  enclave, which the MD5 finding rules out.
+  layout
 - [docs/VARIABLE_MAPPING.md](docs/VARIABLE_MAPPING.md): thesis variable to
-  KFS column crosswalk. Its survival-construction section describes the
-  `competing_risks` coding as the default; `build_dataset.py` is authoritative.
+  KFS column crosswalk and the survival construction
 - [docs/RESULTS_COMPARISON.md](docs/RESULTS_COMPARISON.md): reproduced vs
   published results
 - [docs/EXPERIMENTS_FINANCING.md](docs/EXPERIMENTS_FINANCING.md): the

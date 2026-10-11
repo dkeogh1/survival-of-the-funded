@@ -17,7 +17,8 @@ Reproduce with: `uv run python src/experiments/financing_grid.py`
 | Logically-imputed public | 152 | 66 | 25 | 40 | 185 | — |
 
 The raw flags are ~2× the thesis in **both** public files — a difference imputation does
-not close. This is the first sign the gap is in the data, not the recipe.
+not close. Since the thesis used this same file (see Conclusion), its lower counts point
+to its own construction, not the data.
 
 ## Experiment 1 — financing construction grid (6 definitions)
 
@@ -144,7 +145,8 @@ implausible magnitudes (government as the single "strongest predictor of failure
 estimates from a small-n, possibly-misaligned construction rather than a robust signal.
 
 **Bottom line:** the paper's central contribution — human/social capital and competitive
-advantage, and their interactions — reproduces on the public data. The financing
+advantage — reproduces on the public data, though the `indnet` interaction does not (1.18
+against the thesis's 0.15; see `RESULTS_COMPARISON.md`). The financing
 magnitudes do not, and (given public-use data) most plausibly reflect the original panel
 build rather than a definition we can recover. Confirming this would require the original
 SAS do-files.

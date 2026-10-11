@@ -33,7 +33,7 @@ The thesis glossary names are on the left; KFS columns on the right.
 | `eqvc` | Venture-capital equity | `f3f_eq_invest_vent_cap_*` |
 | `eqgovt` | Government equity | `f3e_eq_invest_govt_*` |
 | `eqfff` | Friends/Family/Fools | `f3a_eq_invest_spouse_*`, `f3b_eq_invest_parents_*`, family loans `f11a_bus_loans_fam_*`, `f7a_pers_loan_fam_*`, `f9a_pers_loan_fam_*` |
-| `debtfin` | Any debt financing | any `f11a_bus_loans_*` (business loans) OR personal loans `f7a_*`/`f9a_*` taken for the business |
+| `debtfin` | Any debt financing | business loans `f11a_bus_loans_*` from banks, non-banks, government, owners, employees, other businesses or other individuals, OR personal loans `f7a_pers_loan_{bank,other}`/`f9a_pers_loan_{bank,other}` (not the credit-card or `_pers_other` items), taken for the business. Family loans (`_fam`) count toward `eqfff`, not here |
 
 ## Predictors — Competitive Advantage (binary)
 
@@ -105,23 +105,43 @@ unnamed sectors into the reference and flag this.
 | `netvc_si` | `founderexpsameind` × `eqvc` |
 | `netcomp_si` | `founderexpsameind` × `eqcompanies` |
 
-## Survival construction (from KFS codebook Ch. 2 & 5)
+## Survival construction (`src/build_dataset.py`, from KFS codebook Ch. 2 & 5)
 
-For each firm, walk waves 1→7 using `final_status_code_w`:
+Each follow-up wave 1→7 gets a state from `final_status_code_w` and, for stopped firms,
+`a10_out_of_business_w`:
 
-- `10` / `30` = completed the survey that wave → **alive / at risk**.
-- `463` = "No Longer in Business"; `431` = "Temporarily Stopped". At that wave, read
-  `a10_out_of_business_w`: `1`=Sold, `2`=Merged, `3`/`4`=Out of Business, `5`=Temp stopped.
-- `200/209/210/219/220/229/330/401/430/590` = unit non-response (dropout).
-- `465` = started before 2004 (ineligible) and `468` = duplicate → **drop firm**.
+- `10` / `30` = completed the survey that wave → **alive**.
+- `463` = "No Longer in Business" or `431` = "Temporarily Stopped" → **sold/merged** if
+  `a10` ∈ {1,2} (`1`=Sold, `2`=Merged), otherwise **out of business**, whatever `a10`
+  says: `3`/`4` (out of business), `5` (temporarily stopped) or missing. First stops:
+  `431` with `a10` = 3 (327 firms); `463` with 3 (105), 4 (1,276), 5 (51) or no `a10` (264).
+- `465` = started before 2004 (ineligible) and `468` = duplicate → **drop firm**, at
+  baseline or at any wave before the firm's history ends.
+- Any other status = unit non-response: refusals, unlocatable and the like
+  (`200/209/210/220/330/401/430/590`, plus `241`, `450`, `460`), and a missing status,
+  which only follows an earlier stop. Not all of these are refusals: all 25 wave-7 `460`
+  cases carry `a10` = 4, and Kauffman's own status counts put them and the `450` cases
+  under Out of Business. The code still treats them as non-response, which affects 26
+  firms with no earlier stop.
 
-Coding:
-- **event = 1 (failure)** at the first wave the firm is permanently Out of Business
-  (`463`/`431` with `a10` ∈ {3,4}, or `463` with missing `a10`). `duration` = that wave #.
-- **Sold/Merged** (`a10` ∈ {1,2}) → **dropped** (thesis removes merged/acquired firms).
-- **Censored (event = 0)**: firm completes through wave 7, or drops out — `duration` = last
-  wave observed alive. (Thesis alternative: consecutive non-response = non-survival; offered
-  as a sensitivity option, not the default.)
+The first out-of-business or sold/merged wave ends the firm's history, under both codings:
+
+- **Out of business** at wave *k* → **event = 1 (failure)**, `duration` = *k*, even if the
+  firm answers again later (58 firms whose first stop is `431` are alive in wave 7).
+- **Sold/Merged** → **dropped** (the thesis removed merged/acquired firms). The extensions'
+  `extended.parquet` keeps them as their own event instead (`docs/EXTENSIONS.md` 2a).
+- **Alive in wave 7** with no earlier stop → **censored (event = 0)**, `duration` = 8, even
+  after missed waves.
+
+A firm that stops responding without a stop code is coded by the survival definition
+(`build_dataset.py <definition>`):
+
+- **`paper`** (default, the thesis's rule): terminal non-response = **failure**, at
+  `duration` = last wave observed alive (1 if never seen after baseline). The code means
+  to drop firms that missed a wave before their last alive one, but its gap check can
+  never fire, so none are dropped: 171 such firms count as failures.
+- **`competing_risks`** (KFS codebook convention): terminal non-response is **censored**
+  at the last wave observed alive (at least 1).
 
 Financing & competitive-advantage indicators are "ever observed across waves"; IP counts,
 human capital and demographics are taken at **baseline (wave 0)**.

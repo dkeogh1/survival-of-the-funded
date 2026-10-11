@@ -1,8 +1,10 @@
 # Survival of the Funded — reproduction
 
 A reproducible Python rebuild of the empirical analysis in **"Survival of the Funded:
-Econometric Analysis of Startup Longevity and Success"** (Daniel Keogh, *Journal of
-Entrepreneurship, Management and Innovation*, vol. 17 issue 4, 2021; senior thesis ~2017).
+Econometric Analysis of Startup Longevity and Success"** (Daniel Keogh and Daniel K.N.
+Johnson, *Journal of Entrepreneurship, Management and Innovation*, vol. 17 issue 4, 2021,
+pp. 29–49, [doi:10.7341/20211742](https://doi.org/10.7341/20211742); from Keogh's senior
+thesis, ~2017).
 
 The thesis studies how startup **financing strategy** interacts with founder **human/social
 capital** and firm **competitive advantages** to predict three outcomes — **survival**,
@@ -20,14 +22,16 @@ capital** and firm **competitive advantages** to predict three outcomes — **su
 
 ## Data
 
-Uses the **freely downloadable KFS public-use file** (the thesis additionally may have
-used the paid NORC confidential enclave for some continuous variables — see
-`docs/RESULTS_COMPARISON.md`). The data file is ~171 MB and is **not** committed.
+Uses the **freely downloadable KFS public-use file**, the same file the thesis used: the
+thesis's own data file, recovered from a 2017 email backup, has the same MD5 as the public
+download (see [`docs/EXPERIMENTS_FINANCING.md`](docs/EXPERIMENTS_FINANCING.md)). The data
+file is ~171 MB and is **not** committed.
 
 ```bash
 mkdir -p data/raw
 curl -L -o data/raw/KFS8_PublicUse.dta \
   "https://kauffman-firm-survey.s3-us-west-2.amazonaws.com/KFS8---PublicUse-101413---STATA.dta"
+md5sum data/raw/KFS8_PublicUse.dta   # 3b92fb9e9848c2e399e13e3ba24f866e
 ```
 
 ## Quick start
@@ -51,7 +55,8 @@ Result tables are written to `output/tables/*.csv`. A `competing_risks` run of
 ## Extensions
 
 Beyond reproducing the paper, `src/run_extensions.py` adds four methodological
-upgrades on the same data (full writeup in [`docs/EXTENSIONS.md`](docs/EXTENSIONS.md)):
+upgrades on the same data, and `src/gpu_survival.py` a fifth (full writeup in
+[`docs/EXTENSIONS.md`](docs/EXTENSIONS.md)):
 
 - **Competing risks** — model sale/merger as its own event instead of dropping it. This
   pulls the equity-financing hazards toward neutral (angels 1.31→1.05, VC 1.85→1.10),
@@ -65,9 +70,8 @@ upgrades on the same data (full writeup in [`docs/EXTENSIONS.md`](docs/EXTENSION
   modestly beat linear Cox, and data-driven interaction ranking shows two of the thesis's
   three hand-picked interactions (`ednet`, `indnet`) have ~zero interaction strength,
   while the data favours stacked competitive advantages and team-vs-primary experience.
-- **GPU XGBoost-AFT + exact SHAP interactions** (`src/gpu_survival.py`) — a fourth model
-  plus an independent, GPU-computed SHAP confirmation of the interaction finding (auto-falls
-  back to CPU without a GPU).
+- **XGBoost-AFT + exact SHAP interactions** — a fourth survival model plus an independent
+  SHAP check of the interaction finding (trains on a GPU when there is one, else on CPU).
 
 ## Repository layout
 
@@ -99,15 +103,20 @@ Rules for coding agents working here are in [AGENTS.md](AGENTS.md) (`CLAUDE.md` 
 `build_dataset.py` supports two codings of the (manufactured) survival variable:
 
 - **`paper`** (default): terminal survey non-response counts as failure, matching the
-  thesis text; only firms responding in the final wave are censored; interior response
-  gaps are dropped.
-- **`competing_risks`**: the KFS codebook convention — failure only on permanent
-  out-of-business; non-response is right-censored.
+  thesis text; only firms responding in the final wave are censored. The code means to
+  drop firms with interior response gaps, but its check never fires, so none are dropped
+  (see `docs/VARIABLE_MAPPING.md`).
+- **`competing_risks`**: the KFS codebook convention — failure only on a stop code (out
+  of business or temporarily stopped); non-response is right-censored.
 
 ## What reproduces, and what doesn't
 
 Summary statistics, the survival/competitive-advantage/human-capital results, and the
 revenue equation reproduce closely. The **financing** hazard ratios and several
-interaction terms diverge from the published magnitudes — most likely due to data source
-(public-use vs. confidential) and survival-variable construction details. The full
-accounting is in [`docs/RESULTS_COMPARISON.md`](docs/RESULTS_COMPARISON.md).
+interaction terms diverge from the published magnitudes. For the financing hazard ratios,
+the data source is ruled out (the thesis used the same public-use file, byte for byte),
+and no financing definition, survival coding or sample-cleaning filter tried here
+reproduces them, so the most likely cause is a variable-construction or data-preparation
+step in the thesis's hand-built SAS panel, whose code is lost. The full accounting is in
+[`docs/RESULTS_COMPARISON.md`](docs/RESULTS_COMPARISON.md) and
+[`docs/EXPERIMENTS_FINANCING.md`](docs/EXPERIMENTS_FINANCING.md).

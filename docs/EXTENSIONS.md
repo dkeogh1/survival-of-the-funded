@@ -1,8 +1,11 @@
 # Extensions: competing risks, multiple imputation, team capital, ML interactions
 
-Two methodological extensions beyond the reproduction, both on the **same public-use KFS
-data**. Built on `data/processed/extended.parquet` (competing-risks event types + team
-features). Reproduce with `uv run python src/run_extensions.py`.
+Five analyses beyond the reproduction, all on the **same public-use KFS data**, in two
+groups: 2a–2b revisit the data handling (competing risks, multiple imputation) and 4a–4c
+the modelling (team capital, ML interactions, SHAP). Built on
+`data/processed/extended.parquet` (competing-risks event types + team features).
+Reproduce with `uv run python src/run_extensions.py`, then `uv run python
+src/gpu_survival.py` for 4c.
 
 ## Extension 2a — Competing risks (don't drop the acquisitions)
 
@@ -35,9 +38,10 @@ biased exactly the coefficients that proved hardest to reproduce.
 
 ## Extension 2b — Multiple imputation for missing financing
 
-The baseline equity questions are ~23% missing; the reproduction (and, inferred, the
-thesis) coded missing as 0. We instead impute with MICE (`IterativeImputer`, m=10) and pool
-with Rubin's rules.
+The baseline financing questions are ~23% missing: ~34% for each equity item and for
+owner loans, under 1% for bank, non-bank and government loans. The reproduction (and,
+inferred, the thesis) coded missing as 0. We instead impute with MICE (`IterativeImputer`,
+m=10) and pool with Rubin's rules.
 
 | Financing | HR missing-as-0 | HR MICE-pooled |
 |---|---|---|
@@ -104,9 +108,11 @@ largely do not, and ML surfaces better-supported ones.
 ## Extension 4c — GPU XGBoost-AFT + exact SHAP interactions (independent check)
 
 `src/gpu_survival.py` adds a fourth survival model — XGBoost Accelerated Failure Time,
-trained on GPU — and computes **exact SHAP pairwise interaction values on-device** (via
-XGBoost's CUDA predictor, with no `shap`/`numba`, which clash with our numpy). This is an
-*independent* method for the interaction question in 4b.
+trained on GPU when there is one — and computes **exact SHAP pairwise interaction values**
+with XGBoost's own predictor (`pred_interactions`, so `shap` and `numba` aren't
+dependencies). This is an *independent* method for the interaction question in 4b.
+
+The figures below are from a GPU run:
 
 - Concordance **C = 0.697** — ties the gradient-boosted Cox; flexible models plateau here.
 - SHAP and Friedman's H **agree**: of each method's top-5 interactions, **3 overlap**
@@ -116,7 +122,10 @@ XGBoost's CUDA predictor, with no `shap`/`numba`, which clash with our numpy). T
   tail** — confirming, with exact SHAP, the H-statistic conclusion that two of the three
   hand-picked interactions are not well supported.
 
-Needs an NVIDIA GPU for the `cuda` path but auto-falls back to CPU.
+Without a GPU, xgboost warns and trains on CPU (the script still labels the run `[cuda]`).
+The CPU run gives slightly different numbers from the same seed: C = 0.694, and SHAP ranks
+6 / 93 / 138 of 903 for `netfwex_2` / `ednet` / `indnet`, with the same three pairs in both
+methods' top 5. The conclusion holds on either device.
 
 ## Caveats
 
