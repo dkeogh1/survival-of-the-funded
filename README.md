@@ -36,13 +36,17 @@ curl -L -o data/raw/KFS8_PublicUse.dta \
 uv sync                              # install dependencies (pandas, lifelines, linearmodels, ...)
 uv run python src/run_all.py         # reproduction: build dataset + fit all models
 uv run python src/run_extensions.py  # extensions: competing risks, MICE, team capital, ML
+uv run python src/gpu_survival.py    # XGBoost-AFT + SHAP (after run_extensions)
+uv run python src/visualize.py       # Plotly figures (after both pipelines)
 # or step by step:
 uv run python src/build_dataset.py paper     # or: competing_risks
 uv run python src/survival_cox.py
 uv run python src/liml_models.py
 ```
 
-Result tables are written to `output/tables/*.csv`.
+Result tables are written to `output/tables/*.csv`. A `competing_risks` run of
+`build_dataset.py` or `run_all.py` overwrites the default `paper` dataset; rerun
+`run_all.py` with no argument afterwards.
 
 ## Extensions
 
@@ -86,7 +90,9 @@ upgrades on the same data (full writeup in [`docs/EXTENSIONS.md`](docs/EXTENSION
 | `docs/EXPERIMENTS_FINANCING.md` | Investigation of the financing-coefficient gap |
 | `docs/EXTENSIONS.md` | Competing risks, MICE, team capital, ML interactions |
 | `src/visualize.py` | Interactive Plotly figures → `output/figures/` |
-| `docs/DanielKeogh_FinalThesis.pdf` | The thesis (reference) |
+| `docs/DanielKeogh_FinalThesis.pdf` | The thesis (gitignored, not distributed) |
+
+Rules for coding agents working here are in [AGENTS.md](AGENTS.md) (`CLAUDE.md` imports it).
 
 ## Two survival definitions
 

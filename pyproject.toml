@@ -1,7 +1,7 @@
 [project]
 name = "survival-of-the-funded"
 version = "0.1.0"
-description = "Add your description here"
+description = 'Reproduction of "Survival of the Funded" (Keogh & Johnson, JEMI 2021) from Kauffman Firm Survey public-use data'
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
