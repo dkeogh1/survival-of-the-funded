@@ -76,6 +76,34 @@ uv run python src/visualize.py          # ~3 s, after both pipelines -> output/f
   chain, `diff -r` the tables, and explain every moved number. Sample sizes,
   concordance and cumulative incidence only print, so compare the logs too.
 
+### Refresh on newer data (`src/refresh/`, `docs/REFRESH_DATASETS.md`)
+
+```bash
+uv run python src/refresh/bds_benchmark.py   # ~3 s; after both KFS pipelines; fetches the BDS CSVs
+uv run python src/refresh/sba_build.py       # ~30 s, 1.3 GB peak
+uv run python src/refresh/sba_survival.py    # ~3 min, 2.8 GB peak
+uv run python src/refresh/sba_ml.py          # ~2.5 min
+uv run python src/refresh/regcf_build.py     # ~30 s
+uv run python src/refresh/regcf_survival.py  # ~40 s
+uv run python src/refresh/regcf_ml.py        # ~15 s
+```
+
+- Same thread caps, one script at a time. The scripts import repo modules
+  through `sys.path`, like `src/experiments/`.
+- Inputs (download commands in `docs/REFRESH_DATASETS.md`):
+  `data/raw/bds/`, `data/raw/sba/` (the quarterly SBA snapshot, as of
+  2026-06-30), `data/raw/regcf/` (SEC crowdfunding zips) and
+  `data/raw/edgar_index/` (EDGAR `master.gz`). sec.gov refuses requests
+  whose User-Agent has no contact email: the user decides which address
+  goes in it, so ask before fetching from sec.gov.
+- `TermInMonths` in the SBA files is rewritten for loans that default and
+  leaks the outcome (C = 0.90 on term alone): it is never a covariate,
+  stratum or filter, and only dates early payoff and the overdue-`EXEMPT`
+  bound.
+- The SBA and SEC files are public domain but carry borrower and issuer
+  names, so the no-row-level rule applies to them as to the KFS: aggregates
+  only in docs and tables, never names, CIKs or addresses.
+
 ## Where it runs
 
 - By hand in the uv venv on dkbl1 (CPU). No cluster, schedule or secrets.
@@ -146,7 +174,9 @@ uv run python src/visualize.py          # ~3 s, after both pipelines -> output/f
   `python -m src.<module>` (it adds the cwd, not `src/`).
 - A new extension gets a `src/` module, a section in `docs/EXTENSIONS.md` and
   a README line, and joins `run_extensions.py` unless it needs another
-  script's tables, like `gpu_survival.py`.
+  script's tables, like `gpu_survival.py`. Analyses on other data sources go
+  in `src/refresh/` and `docs/REFRESH_DATASETS.md` instead, outside
+  `run_extensions.py`.
 
 ## Docs
 
@@ -158,6 +188,8 @@ uv run python src/visualize.py          # ~3 s, after both pipelines -> output/f
   published results
 - [docs/EXPERIMENTS_FINANCING.md](docs/EXPERIMENTS_FINANCING.md): the
   financing-gap investigation and its conclusion
+- [docs/REFRESH_DATASETS.md](docs/REFRESH_DATASETS.md): the paper's methods
+  on Census BDS, SBA 7(a) loans and SEC Regulation Crowdfunding
 - [docs/EXTENSIONS.md](docs/EXTENSIONS.md): competing risks, MICE, team
   capital, ML and SHAP interactions
 

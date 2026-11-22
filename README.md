@@ -73,6 +73,15 @@ upgrades on the same data, and `src/gpu_survival.py` a fifth (full writeup in
 - **XGBoost-AFT + exact SHAP interactions** — a fourth survival model plus an independent
   SHAP check of the interaction finding (trains on a GPU when there is one, else on CPU).
 
+## Refresh on newer data
+
+The KFS follows one 2004 cohort, and no public startup panel has replaced it.
+[`docs/REFRESH_DATASETS.md`](docs/REFRESH_DATASETS.md) applies the same methods to three
+newer public sources: Census Business Dynamics Statistics cohorts (a benchmark for the KFS
+survival curve), SBA 7(a) startup loans (charge-off as the event) and SEC Regulation
+Crowdfunding issuers (going dark, with a follow-on raise as the competing event). Scripts
+are in `src/refresh/`.
+
 ## Repository layout
 
 | Path | Purpose |
@@ -89,10 +98,12 @@ upgrades on the same data, and `src/gpu_survival.py` a fifth (full writeup in
 | `src/gpu_survival.py` | GPU XGBoost-AFT + exact SHAP interactions (CPU fallback) |
 | `src/run_extensions.py` | Extensions pipeline |
 | `src/experiments/` | Forensic experiments on the financing gap |
+| `src/refresh/` | The methods on Census BDS, SBA 7(a) and SEC crowdfunding data |
 | `docs/VARIABLE_MAPPING.md` | Thesis variable → KFS column crosswalk + construction rules |
 | `docs/RESULTS_COMPARISON.md` | Side-by-side of reproduced vs. published results |
 | `docs/EXPERIMENTS_FINANCING.md` | Investigation of the financing-coefficient gap |
 | `docs/EXTENSIONS.md` | Competing risks, MICE, team capital, ML interactions |
+| `docs/REFRESH_DATASETS.md` | The refresh on BDS, SBA and SEC crowdfunding data |
 | `src/visualize.py` | Interactive Plotly figures → `output/figures/` |
 | `docs/DanielKeogh_FinalThesis.pdf` | The thesis (gitignored, not distributed) |
 
