@@ -71,10 +71,14 @@ uv run python src/visualize.py          # ~3 s, after both pipelines -> output/f
   `uv run python src/experiments/timevarying_cox.py [cumulative|contemporaneous]`
   (cumulative, the default, takes ~50 s). Experiment 2 is `financing_grid.py`
   after `run_all.py competing_risks`. Experiments 3 and 6 have no script.
-- No tests, linter or formatter. The check is a before/after diff: copy
-  `output/tables/` outside the repo, make the change, rerun the affected
-  chain, `diff -r` the tables, and explain every moved number. Sample sizes,
-  concordance and cumulative incidence only print, so compare the logs too.
+- No linter or formatter. The only tests are `tests/test_closure_stage1.py`,
+  offline tests of the Reg CF closure-label scripts (no archive.org, RDAP or
+  Anthropic call): `uv run pytest -q tests/test_closure_stage1.py`, ~5 s,
+  with pytest as a dev dependency. Everywhere else the check is a
+  before/after diff: copy `output/tables/` outside the repo, make the change,
+  rerun the affected chain, `diff -r` the tables, and explain every moved
+  number. Sample sizes, concordance and cumulative incidence only print, so
+  compare the logs too.
 
 ### Refresh on newer data (`src/refresh/`, `docs/REFRESH_DATASETS.md`)
 
@@ -86,7 +90,20 @@ uv run python src/refresh/sba_ml.py          # ~2.5 min
 uv run python src/refresh/regcf_build.py     # ~30 s
 uv run python src/refresh/regcf_survival.py  # ~40 s
 uv run python src/refresh/regcf_ml.py        # ~15 s
+uv run python src/refresh/regcf_closure_stage0.py              # closure labels, stage 0 (done 2026-11-29): 50 CDX + RDAP lookups
+uv run python src/refresh/regcf_closure_stage1.py --draw-only  # stage 1's draw, no network; fetch and labelling: see below
 ```
+
+- **Closure labels** (does going dark mean closing?): stage 0
+  (`docs/CLOSURE_LABELS_STAGE0.md`, result `..._STAGE0_RESULT.md`) and
+  stage 1 (`docs/CLOSURE_LABELS_STAGE1.md`, frozen before any lookup; its
+  *Run* section has the commands). Stage 1's scripts are
+  `regcf_closure_stage1.py` (draw, Wayback CDX and captures, RDAP, rule
+  labels; resumable from its cache under `data/raw/closure_stage1/`) and
+  `regcf_closure_stage1_label.py` (Claude batch labels under a $10 ledger
+  cap, scoring, the hand-audit sheet). The design and the scripts are frozen
+  at the first lookup: change neither after it, except by a dated,
+  user-approved fix disclosed in the result note (two were, on 2026-11-30).
 
 - Same thread caps, one script at a time. The scripts import repo modules
   through `sys.path`, like `src/experiments/`.
@@ -109,6 +126,12 @@ uv run python src/refresh/regcf_ml.py        # ~15 s
 - By hand in the uv venv on dkbl1 (CPU). No cluster, schedule or secrets.
   If a run ever becomes recurring or hours-long, it moves to the k8s-native
   shape in the global file.
+- **Open, the user's call:** the closure-label stage 1 fetch runs 5 to 15
+  hours of paced archive.org requests, and its labeller reads an Anthropic
+  API key from a mode-600 file given with `--key-file`. Both are exceptions
+  to the line above. The user ruled on 2026-11-29 that it runs once on dkbl1
+  by hand (`docs/CLOSURE_LABELS_STAGE1.md`, *Approval and where it runs*);
+  it ran 2026-11-29 to 11-30 and is scored: `docs/CLOSURE_LABELS_STAGE1_RESULT.md`.
 - `data/raw/KFS8_PublicUse.dta` can be downloaded again, and
   `data/processed/` and `output/` regenerate from it. The host restic job
   covers the checkout except `.venv`. The thesis PDF is not on dkbl1.
