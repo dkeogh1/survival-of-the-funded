@@ -22,3 +22,7 @@ output/
 
 # local commit-message scratch
 COMMIT_MSG.txt
+
+# local secrets (this repo is public)
+.env
+.env.*
